@@ -1,7 +1,27 @@
+import { useFormikContext } from "formik";
+import { RiAddLine, RiDeleteBinLine } from "react-icons/ri";
 import CheckBoxField from "../InputFields/CheckBoxField";
-import SimpleInputField from "../InputFields/SimpleInputField";
 
 const OptionsTab = () => {
+  const { values, setFieldValue } = useFormikContext();
+  const customBadges = Array.isArray(values?.custom_badges) ? values.custom_badges : [];
+
+  const handleAddBadge = () => {
+    setFieldValue("custom_badges", [...customBadges, { name: "", enabled: true }]);
+  };
+
+  const handleRemoveBadge = (index) => {
+    setFieldValue(
+      "custom_badges",
+      customBadges.filter((_, i) => i !== index)
+    );
+  };
+
+  const handleBadgeChange = (index, key, val) => {
+    const updated = customBadges.map((b, i) => (i === index ? { ...b, [key]: val } : b));
+    setFieldValue("custom_badges", updated);
+  };
+
   return (
     <>
       <CheckBoxField name="is_featured" title="Featured" helpertext="*Enabling this option will display a Featured tag on the product." />
@@ -12,8 +32,52 @@ const OptionsTab = () => {
       <CheckBoxField name="encourage_view" title="EncourageView" helpertext="*This feature encourages users to view products by presenting engaging content or prompts." />
       <CheckBoxField name="is_trending" title="Trending" helpertext="*Enabling this will display a TRENDING badge on the product in the mobile app." />
       <CheckBoxField name="is_bestselling" title="Bestseller" helpertext="*Enabling this will display a BESTSELLER badge on the product in the mobile app." />
-      <CheckBoxField name="is_custom_badge" title="Custom Badge" helpertext="*Toggle to show or hide your custom badge on the product in the mobile app." />
-      <SimpleInputField nameList={[{ name: "badge_text", title: "Custom Badge Name", placeholder: "e.g. CHEF SPECIAL, NEW, HOT" }]} />
+      <div className="input-error">
+        <div className="mb-3 row align-items-start">
+          <label className="col-sm-2 col-form-label form-label-title">Custom Badges</label>
+          <div className="col-sm-10">
+            <div className="d-flex flex-column gap-2">
+              {customBadges.map((badge, index) => (
+                <div key={index} className="d-flex align-items-center gap-2">
+                  <div className="form-check form-switch mb-0">
+                    <input
+                      type="checkbox"
+                      className="form-check-input"
+                      checked={Boolean(badge.enabled)}
+                      onChange={(e) => handleBadgeChange(index, "enabled", e.target.checked)}
+                    />
+                  </div>
+                  <input
+                    type="text"
+                    className="form-control"
+                    placeholder="Badge name (e.g. EGG, CHEF SPECIAL)"
+                    value={badge.name || ""}
+                    onChange={(e) => handleBadgeChange(index, "name", e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-outline-danger btn-sm d-flex align-items-center"
+                    onClick={() => handleRemoveBadge(index)}
+                    title="Delete badge"
+                  >
+                    <RiDeleteBinLine size={16} />
+                  </button>
+                </div>
+              ))}
+              <div>
+                <button
+                  type="button"
+                  className="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1"
+                  onClick={handleAddBadge}
+                >
+                  <RiAddLine size={16} /> Add Custom Badge
+                </button>
+              </div>
+            </div>
+            <p className="help-text mt-1">*Add multiple custom badges, edit their names, toggle them on/off, or delete them.</p>
+          </div>
+        </div>
+      </div>
       <CheckBoxField name="is_return" title="Return" helpertext="*Enable to make the product eligible for returns." />
       <CheckBoxField name="status" helpertext="*Toggle between Enabled and Disabled to control the availability of the product for purchase." />
     </>
