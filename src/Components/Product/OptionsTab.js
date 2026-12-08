@@ -39,14 +39,16 @@ const OptionsTab = () => {
             <div className="d-flex flex-column gap-2">
               {customBadges.map((badge, index) => (
                 <div key={index} className="d-flex align-items-center gap-2">
-                  <label className="switch mb-0">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(badge.enabled)}
-                      onChange={(e) => handleBadgeChange(index, "enabled", e.target.checked)}
-                    />
-                    <span className="switch-state"></span>
-                  </label>
+                  <div className="ps-0 form-switch form-check mb-0" style={{ flexShrink: 0 }}>
+                    <label className="switch mb-0">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(badge.enabled)}
+                        onChange={(e) => handleBadgeChange(index, "enabled", e.target.checked)}
+                      />
+                      <span className="switch-state"></span>
+                    </label>
+                  </div>
                   <input
                     type="text"
                     className="form-control"
