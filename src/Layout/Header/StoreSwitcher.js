@@ -87,8 +87,7 @@ const StoreSwitcher = () => {
         icon: selected.icon,
       });
       toast.success(t("StoreSwitched") || `Switched to ${selected.store_name || selected.name || "store"}`);
-      queryClient.clear();
-      await queryClient.refetchQueries({ type: "active" });
+      await queryClient.resetQueries();
     } catch (e) {
       toast.error(t("SomethingWentWrong"));
     } finally {
