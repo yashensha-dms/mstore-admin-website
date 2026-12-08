@@ -22,11 +22,16 @@ const OfferBannerForm = ({ mutate, updateId, loading }) => {
   const [selectedImage, setSelectedImage] = useState([]);
   const [targetSearch, setTargetSearch] = useState("");
 
-  // Fetch product list
-  const { data: productData } = useQuery([product], () => request({ url: product }), {
-    refetchOnWindowFocus: false,
-    select: (res) => res?.data?.data?.map((p) => ({ id: String(p.id), name: p.name })) || [],
-  });
+  // Fetch product list (search server-side so all products can be found)
+  const { data: productData } = useQuery(
+    [product, targetSearch],
+    () => request({ url: product, params: { search: targetSearch || undefined, paginate: 50 } }),
+    {
+      refetchOnWindowFocus: false,
+      keepPreviousData: true,
+      select: (res) => res?.data?.data?.map((p) => ({ id: String(p.id), name: p.name })) || [],
+    }
+  );
 
   // Fetch category list
   const { data: categoryData } = useQuery([Category], () => request({ url: Category, params: { type: "product", status: 1 } }), {
