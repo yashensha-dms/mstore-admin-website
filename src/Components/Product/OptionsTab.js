@@ -7,7 +7,7 @@ const OptionsTab = () => {
   const customBadges = Array.isArray(values?.custom_badges) ? values.custom_badges : [];
 
   const handleAddBadge = () => {
-    setFieldValue("custom_badges", [...customBadges, { name: "", enabled: true }]);
+    setFieldValue("custom_badges", [...customBadges, { name: "", enabled: false }]);
   };
 
   const handleRemoveBadge = (index) => {
@@ -17,7 +17,32 @@ const OptionsTab = () => {
     );
   };
 
+  const handleToggleTrending = (checked) => {
+    setFieldValue("is_trending", checked);
+    if (checked) {
+      setFieldValue("is_bestselling", false);
+      setFieldValue("custom_badges", customBadges.map((b) => ({ ...b, enabled: false })));
+    }
+  };
+
+  const handleToggleBestselling = (checked) => {
+    setFieldValue("is_bestselling", checked);
+    if (checked) {
+      setFieldValue("is_trending", false);
+      setFieldValue("custom_badges", customBadges.map((b) => ({ ...b, enabled: false })));
+    }
+  };
+
   const handleBadgeChange = (index, key, val) => {
+    if (key === "enabled" && val) {
+      setFieldValue("is_trending", false);
+      setFieldValue("is_bestselling", false);
+      setFieldValue(
+        "custom_badges",
+        customBadges.map((b, i) => ({ ...b, enabled: i === index }))
+      );
+      return;
+    }
     const updated = customBadges.map((b, i) => (i === index ? { ...b, [key]: val } : b));
     setFieldValue("custom_badges", updated);
   };
@@ -30,8 +55,42 @@ const OptionsTab = () => {
       <CheckBoxField name="social_share" title="SocialShare" helpertext="*Enable this option to allow users to share the product on social media platforms." />
       <CheckBoxField name="encourage_order" title="EncourageOrder" helpertext="*A random order count between 1 and 100 will be displayed to motivate user purchases." />
       <CheckBoxField name="encourage_view" title="EncourageView" helpertext="*This feature encourages users to view products by presenting engaging content or prompts." />
-      <CheckBoxField name="is_trending" title="Trending" helpertext="*Enabling this will display a TRENDING badge on the product in the mobile app." />
-      <CheckBoxField name="is_bestselling" title="Bestseller" helpertext="*Enabling this will display a BESTSELLER badge on the product in the mobile app." />
+      <div className="input-error">
+        <div className="mb-3 row align-items-center">
+          <label className="col-sm-2 col-form-label form-label-title">Trending</label>
+          <div className="col-sm-10">
+            <div className="ps-0 form-switch form-check">
+              <label className="switch">
+                <input
+                  type="checkbox"
+                  checked={Boolean(values?.is_trending)}
+                  onChange={(e) => handleToggleTrending(e.target.checked)}
+                />
+                <span className="switch-state"></span>
+              </label>
+              <p className="help-text">*Enabling this will display a TRENDING badge on the product in the mobile app.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div className="input-error">
+        <div className="mb-3 row align-items-center">
+          <label className="col-sm-2 col-form-label form-label-title">Bestseller</label>
+          <div className="col-sm-10">
+            <div className="ps-0 form-switch form-check">
+              <label className="switch">
+                <input
+                  type="checkbox"
+                  checked={Boolean(values?.is_bestselling)}
+                  onChange={(e) => handleToggleBestselling(e.target.checked)}
+                />
+                <span className="switch-state"></span>
+              </label>
+              <p className="help-text">*Enabling this will display a BESTSELLER badge on the product in the mobile app.</p>
+            </div>
+          </div>
+        </div>
+      </div>
       <div className="input-error">
         <div className="mb-3 row align-items-start">
           <label className="col-sm-2 col-form-label form-label-title">Custom Badges</label>
