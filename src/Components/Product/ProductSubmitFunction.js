@@ -27,6 +27,8 @@ const ProductSubmitFunction = (mutate, value, updateId) => {
   value['encourage_view'] = Number(value['encourage_view'])
   value['is_trending'] = Number(value['is_trending'] || 0)
   value['is_bestselling'] = Number(value['is_bestselling'] || 0)
+  value['is_custom_badge'] = Number(value['is_custom_badge'] || 0)
+  value['badge_text'] = value['badge_text'] ? String(value['badge_text']).trim() : ''
   value['is_category_top'] = Number(value['is_category_top'] || 0)
   value['is_return'] = Number(value['is_return'])
   value['status'] = Number(value['status'])
