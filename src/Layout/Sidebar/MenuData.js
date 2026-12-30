@@ -48,6 +48,13 @@ const MENUITEMS = [
     type: "link"
   },
   {
+    title: "ImageCompressor",
+    displayTitle: "Image Compressor",
+    icon: <RiImageLine />,
+    path: "/image-compressor",
+    type: "link"
+  },
+  {
     title: "Notifications",
     displayTitle: "Notifications",
     icon: <RiNotification3Line />,
