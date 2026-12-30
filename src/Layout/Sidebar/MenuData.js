@@ -52,6 +52,7 @@ const MENUITEMS = [
     displayTitle: "Image Compressor",
     icon: <RiImageLine />,
     path: "/image-compressor",
+    permission: ["attachment.index"],
     type: "link"
   },
   {
