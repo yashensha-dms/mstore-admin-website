@@ -8,6 +8,7 @@ const GROUPS = [
   { key: "gt_2mb", label: "> 2 MB", badgeClass: "bg-warning text-dark" },
   { key: "gt_1mb", label: "> 1 MB", badgeClass: "bg-info text-dark" },
   { key: "gt_500kb", label: "> 500 KB", badgeClass: "bg-secondary" },
+  { key: "lte_500kb", label: "≤ 500 KB (All Other Images)", badgeClass: "bg-dark" },
 ];
 
 const formatBytes = (bytes) => {
@@ -19,7 +20,7 @@ const formatBytes = (bytes) => {
 };
 
 const ImageCompressorPage = () => {
-  const [groups, setGroups] = useState({ gt_5mb: [], gt_2mb: [], gt_1mb: [], gt_500kb: [] });
+  const [groups, setGroups] = useState({ gt_5mb: [], gt_2mb: [], gt_1mb: [], gt_500kb: [], lte_500kb: [] });
   const [selected, setSelected] = useState({});
   const [quality, setQuality] = useState(82);
   const [scanning, setScanning] = useState(false);
