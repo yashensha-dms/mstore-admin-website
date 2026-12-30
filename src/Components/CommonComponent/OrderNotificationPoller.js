@@ -169,6 +169,8 @@ const OrderNotificationPoller = () => {
   const [cookies] = useCookies(["uat"]);
   const queryClient = useQueryClient();
   const isFetchingRef = useRef(false);
+  // Turned off if the server doesn't have the lightweight order/latest route yet
+  const hasLatestRouteRef = useRef(true);
 
   useEffect(() => {
     if (!cookies.uat) return;
@@ -183,13 +185,10 @@ const OrderNotificationPoller = () => {
       isFetchingRef.current = true;
       try {
         const response = await request({
-          url: OrderAPI,
+          url: hasLatestRouteRef.current ? `${OrderAPI}/latest` : OrderAPI,
           method: "get",
           params: {
-            paginate: 10,
-            page: 1,
-            sort: "desc",
-            field: "created_at",
+            ...(hasLatestRouteRef.current ? {} : { paginate: 10, page: 1, sort: "desc", field: "created_at" }),
             _t: Date.now(), // Prevent browser/proxy 304 or disk cache
           },
           headers: {
@@ -199,10 +198,18 @@ const OrderNotificationPoller = () => {
           },
         });
 
+        const errorStatus = response?.response?.status;
+        if (hasLatestRouteRef.current && [400, 404, 405, 500].includes(errorStatus)) {
+          hasLatestRouteRef.current = false; // the next check uses the order list
+          return;
+        }
+
         const responseData = response?.data;
         let orders = [];
         if (responseData) {
-          if (Array.isArray(responseData)) {
+          if (responseData.id) {
+            orders = [responseData];
+          } else if (Array.isArray(responseData)) {
             orders = responseData;
           } else if (responseData.data && Array.isArray(responseData.data)) {
             orders = responseData.data;
@@ -317,8 +324,8 @@ const OrderNotificationPoller = () => {
     // Run immediately on mount/auth change
     checkForNewOrders();
 
-    // Poll every 5 seconds
-    const interval = setInterval(checkForNewOrders, 5000);
+    // Poll every 10 seconds
+    const interval = setInterval(checkForNewOrders, 10000);
 
     return () => clearInterval(interval);
   }, [cookies.uat, queryClient]);
