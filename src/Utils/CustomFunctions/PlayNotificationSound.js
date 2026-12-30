@@ -6,6 +6,7 @@
 
 let sharedAudioCtx = null;
 let unlockListenerAttached = false;
+let waitingForUnlock = false;
 
 export const getAudioContext = () => {
   if (typeof window === "undefined") return null;
@@ -29,17 +30,25 @@ export const unlockAudioContext = async () => {
   }
 };
 
+// False while the browser is blocking sound (page not clicked since it loaded)
+export const isAudioReady = () => {
+  const ctx = getAudioContext();
+  return !ctx || ctx.state === "running";
+};
+
 // Automatically attach unlock listeners once in the browser
 if (typeof window !== "undefined" && !unlockListenerAttached) {
-  const handleInteraction = () => {
-    unlockAudioContext();
+  const handleInteraction = async () => {
+    await unlockAudioContext();
+    // Keep listening until the browser really allowed the sound
+    if (!isAudioReady()) return;
     ["click", "keydown", "pointerdown", "touchstart"].forEach((evt) => {
       window.removeEventListener(evt, handleInteraction);
     });
   };
 
   ["click", "keydown", "pointerdown", "touchstart"].forEach((evt) => {
-    window.addEventListener(evt, handleInteraction, { once: true, passive: true });
+    window.addEventListener(evt, handleInteraction, { passive: true });
   });
   unlockListenerAttached = true;
 }
@@ -50,7 +59,14 @@ export const playNotificationSound = async () => {
     if (!ctx) return;
 
     if (ctx.state === "suspended") {
-      await ctx.resume();
+      // resume() waits for a click; queue one siren, not one per order
+      if (waitingForUnlock) return;
+      waitingForUnlock = true;
+      try {
+        await ctx.resume();
+      } finally {
+        waitingForUnlock = false;
+      }
     }
 
     const osc = ctx.createOscillator();

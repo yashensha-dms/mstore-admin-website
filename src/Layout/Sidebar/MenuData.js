@@ -51,6 +51,29 @@ const MENUITEMS = [
       { title: "MasterCategories", path: "/master-data/categories", displayTitle: "Categories", permission: ["category.index"] },
     ],
   },
+  // Labm group deals (API v2)
+  {
+    title: "GroupDeals",
+    displayTitle: "Group Deals",
+    icon: <RiCoupon2Line />,
+    type: "sub",
+    children: [
+      { title: "AllGroupDeals", path: "/group-deals", displayTitle: "All Group Deals", permission: ["product.index"] },
+      { title: "CreateGroupDeal", path: "/group-deals/create", displayTitle: "Create Group Deal", permission: ["product.create"] },
+    ],
+  },
+  // Labm sellers (API v2). Pages check the admin role on the server too.
+  {
+    title: "Sellers",
+    displayTitle: "Sellers",
+    icon: <RiStore2Line />,
+    type: "sub",
+    children: [
+      { title: "AllSellers", path: "/sellers", displayTitle: "All Sellers", permission: ["product.index"] },
+      { title: "AddSeller", path: "/sellers/create", displayTitle: "Add Seller", permission: ["product.create"] },
+      { title: "SellerApplications", path: "/seller-applications", displayTitle: "Seller Applications", permission: ["product.index"] },
+    ],
+  },
   {
     title: "OfferBanners",
     displayTitle: "Offer Banners",

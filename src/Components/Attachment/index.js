@@ -14,6 +14,7 @@ import MediaInspector from "./MediaInspector";
 import BulkActionBar from "./BulkActionBar";
 import BulkUploadQueueModal from "./BulkUploadQueueModal";
 import CloudinarySyncModal from "./CloudinarySyncModal";
+import CompressImagesModal from "./CompressImagesModal";
 
 const AttachmentContain = ({ isattachment = true }) => {
   const [canCreate, canDestroy] = usePermissionCheck(["create", "destroy"], "attachment");
@@ -33,6 +34,8 @@ const AttachmentContain = ({ isattachment = true }) => {
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [syncModalOpen, setSyncModalOpen] = useState(false);
   const [copiedId, setCopiedId] = useState(null);
+  // null = closed, { ids } = these images, { ids: null } = the whole library
+  const [compressJob, setCompressJob] = useState(null);
 
   // Debounce search input
   useEffect(() => {
@@ -209,6 +212,7 @@ const AttachmentContain = ({ isattachment = true }) => {
           onOpenUpload={() => setUploadModalOpen(true)}
           totalItems={totalItems}
           canCreate={canCreate}
+          onCompressAll={() => setCompressJob({ ids: null })}
         />
 
         {/* Media Grid Section */}
@@ -278,6 +282,7 @@ const AttachmentContain = ({ isattachment = true }) => {
         }}
         isDeleting={isDeleting}
         canDelete={canDestroy}
+        onCompressItem={canCreate ? (id) => setCompressJob({ ids: [id] }) : undefined}
       />
 
       {/* Floating Bottom Bulk Actions Bar */}
@@ -309,6 +314,7 @@ const AttachmentContain = ({ isattachment = true }) => {
         }}
         isDeleting={isDeleting}
         canDelete={canDestroy}
+        onCompressSelected={canCreate ? () => setCompressJob({ ids: [...selectedIds] }) : undefined}
       />
 
       {/* Bulk Upload Queue Modal (Supports up to 100 images) */}
@@ -327,6 +333,19 @@ const AttachmentContain = ({ isattachment = true }) => {
         onClose={() => setSyncModalOpen(false)}
         onFinish={() => {
           refetch();
+          queryClient.invalidateQueries([attachment]);
+        }}
+      />
+
+      {/* Image compression: selected images, one image or the whole library */}
+      <CompressImagesModal
+        open={!!compressJob}
+        ids={compressJob?.ids ?? null}
+        onClose={(changed) => {
+          setCompressJob(null);
+          if (!changed) return;
+          setSelectedIds([]);
+          setInspectedItem(null);
           queryClient.invalidateQueries([attachment]);
         }}
       />

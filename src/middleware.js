@@ -9,6 +9,11 @@ export async function middleware(request) {
   const path = request.nextUrl.pathname;
   const lng = fallbackLng;
 
+  // Seller portal has its own login (apiv2), separate from the admin login
+  if (path.split("/")[2] === "seller-portal") {
+    return NextResponse.next();
+  }
+
   if (path.split("/")[2] !== "auth" && !request.cookies.has("uat")) {
     const url = request.nextUrl.clone();
     url.pathname = `/${lng}/auth/login`;

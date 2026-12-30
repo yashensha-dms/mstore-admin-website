@@ -1,5 +1,5 @@
 import React from "react";
-import { CheckSquare, Square, Trash2, RefreshCw, X } from "lucide-react";
+import { CheckSquare, Square, Trash2, RefreshCw, X, Minimize2 } from "lucide-react";
 
 const BulkActionBar = ({
   selectedCount = 0,
@@ -13,6 +13,7 @@ const BulkActionBar = ({
   onSyncSelectedCloudinary,
   isSyncing = false,
   canDelete = true,
+  onCompressSelected,
 }) => {
   if (selectedCount === 0) return null;
 
@@ -56,6 +57,18 @@ const BulkActionBar = ({
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? "animate-spin" : ""}`} />
             <span>Sync Cloudinary ({selectedCloudinaryCount})</span>
+          </button>
+        )}
+
+        {/* Compress Selected */}
+        {onCompressSelected && (
+          <button
+            type="button"
+            onClick={onCompressSelected}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer"
+          >
+            <Minimize2 className="w-3.5 h-3.5" />
+            <span>Compress ({selectedCount})</span>
           </button>
         )}
 

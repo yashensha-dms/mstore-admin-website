@@ -1070,5 +1070,12 @@
   "MasterProductsTitle": "Master Products Catalog",
   "MasterProductsSubtitle": "Manage product inventory and customer app visibility. Only active products are visible in the app.",
   "MasterCategoriesTitle": "Master Categories",
-  "MasterCategoriesSubtitle": "Manage categories visibility. Only active categories appear in customer mobile app & website."
+  "MasterCategoriesSubtitle": "Manage categories visibility. Only active categories appear in customer mobile app & website.",
+  "Sellers": "Sellers",
+  "AllSellers": "All Sellers",
+  "AddSeller": "Add Seller",
+  "SellerApplications": "Seller Applications",
+  "GroupDeals": "Group Deals",
+  "AllGroupDeals": "All Group Deals",
+  "CreateGroupDeal": "Create Group Deal"
 }

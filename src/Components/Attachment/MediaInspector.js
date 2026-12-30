@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { 
   X, Copy, CheckCheck, Trash2, RefreshCw, Cloud, HardDrive, 
-  ExternalLink, Calendar, FileText, Database, Layers
+  ExternalLink, Calendar, FileText, Database, Layers, Minimize2
 } from "lucide-react";
 
 const MediaInspector = ({
@@ -14,6 +14,7 @@ const MediaInspector = ({
   onDeleteItem,
   isDeleting = false,
   canDelete = true,
+  onCompressItem,
 }) => {
   if (!item) return null;
 
@@ -132,6 +133,18 @@ const MediaInspector = ({
               <span>{isSyncing ? "Syncing to Local..." : "Sync to Local Storage"}</span>
             </button>
           </div>
+        )}
+
+        {/* Compress this image */}
+        {!isCloudinary && onCompressItem && (
+          <button
+            type="button"
+            onClick={() => onCompressItem(item.id)}
+            className="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm"
+          >
+            <Minimize2 className="w-3.5 h-3.5" />
+            <span>Compress image</span>
+          </button>
         )}
 
         {/* File Metadata Info */}

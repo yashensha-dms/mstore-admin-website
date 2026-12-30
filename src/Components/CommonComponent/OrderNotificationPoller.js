@@ -1,19 +1,28 @@
 "use client";
 import React, { useEffect, useRef } from "react";
 import { useCookies } from "react-cookie";
+import Cookies from "js-cookie";
 import { useQueryClient } from "@tanstack/react-query";
+import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import request from "../../Utils/AxiosUtils";
 import { OrderAPI, NotificationsAPI, BadgeApi } from "../../Utils/AxiosUtils/API";
+import { isAudioReady, playNotificationSound, unlockAudioContext } from "../../Utils/CustomFunctions/PlayNotificationSound";
+import { loadSeenOrderIds, pickNewOrders, saveSeenOrderIds } from "../../Utils/CustomFunctions/NewOrderTracker";
 
 // Primary brand color
 const PRIMARY = "#172B4D";
+
+// Same store ids as the header's store switcher
+const STORE_NAMES = { 3: "Grocery", 4: "Food Zone", 5: "Jewellery" };
+const LOCKED_TOAST = "order-alarm-locked";
+const OFFLINE_TOAST = "order-alarm-offline";
 
 /**
  * Rich order toast content rendered as a JSX node.
  * Sonner accepts any React node as the first argument.
  */
-const OrderToastContent = ({ orderNumber, onView }) => (
+const OrderToastContent = ({ orderNumber, storeName, onView }) => (
   <>
     <style>{`
       .order-toast-wrap {
@@ -131,7 +140,7 @@ const OrderToastContent = ({ orderNumber, onView }) => (
       {/* Body */}
       <div className="order-toast-body">
         <p className="order-toast-title">New Order Received!</p>
-        <p className="order-toast-sub">A customer just placed an order on your store.</p>
+        <p className="order-toast-sub">A customer just placed an order {storeName ? `in ${storeName}` : "on your store"}.</p>
 
         {/* Order badge */}
         <span className="order-toast-badge">
@@ -148,7 +157,7 @@ const OrderToastContent = ({ orderNumber, onView }) => (
             className="order-toast-btn-primary"
             onClick={onView}
           >
-            View Orders
+            View Order
             <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
               <path d="M2 5.5h7M6.5 3l3 2.5-3 2.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
@@ -168,15 +177,114 @@ const OrderToastContent = ({ orderNumber, onView }) => (
 const OrderNotificationPoller = () => {
   const [cookies] = useCookies(["uat"]);
   const queryClient = useQueryClient();
+  const router = useRouter();
+  const lng = usePathname()?.split("/")[1] || "en";
   const isFetchingRef = useRef(false);
+  const seenIdsRef = useRef(null);
+  const failuresRef = useRef(0);
+  const navRef = useRef({ router, lng });
+  navRef.current = { router, lng };
 
   useEffect(() => {
     if (!cookies.uat) return;
+
+    // Each open tab keeps its own list, so one muted tab can't silence the others
+    seenIdsRef.current = loadSeenOrderIds();
+    failuresRef.current = 0;
 
     // Request browser notification permission if not already decided
     if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "default") {
       Notification.requestPermission().catch(err => console.error("Error requesting notification permission:", err));
     }
+
+    const openOrder = (orderNumber) => {
+      const { router, lng } = navRef.current;
+      router.push(`/${lng}/order/details/${orderNumber}`);
+    };
+
+    const goToLogin = () => {
+      // With an old token still in the cookie, the login page sends you back to the dashboard
+      Cookies.remove("uat");
+      navRef.current.router.push(`/${navRef.current.lng}/auth/login`);
+    };
+
+    // The alarm must never be off without staff knowing
+    const showAlarmOff = (response) => {
+      const loggedOut = response?.response?.status === 401;
+      failuresRef.current += 1;
+      // A single failed check is normal; warn after about 30 seconds
+      if (!loggedOut && failuresRef.current < 6) return;
+      toast.error(loggedOut ? "You're logged out, so the order alarm is off." : "Can't check for new orders. The order alarm is off.", {
+        id: OFFLINE_TOAST,
+        duration: Infinity,
+        description: loggedOut ? "Log in again to turn it back on." : "Check the internet connection. It turns back on by itself.",
+        action: loggedOut
+          ? { label: "Log in", onClick: goToLogin }
+          : undefined,
+      });
+    };
+
+    // Browsers block sound until the page has been clicked once after loading
+    const checkSound = () => {
+      if (isAudioReady()) {
+        toast.dismiss(LOCKED_TOAST);
+        return;
+      }
+      toast.warning("Order alarm sound is off", {
+        id: LOCKED_TOAST,
+        duration: Infinity,
+        description: "Click anywhere on this page to turn it on.",
+        action: { label: "Turn on", onClick: () => unlockAudioContext() },
+      });
+    };
+
+    const alertOrder = (order) => {
+      const orderNumber = order.order_number || order.id;
+      const toastId = `order-${orderNumber}`;
+
+      // Standard browser desktop notification
+      if ("Notification" in window && Notification.permission === "granted") {
+        try {
+          const notification = new Notification("New Order Received!", {
+            body: `Order #${orderNumber} has been placed.`,
+            icon: "/assets/images/logo/logo.png",
+          });
+          notification.onclick = () => {
+            window.focus();
+            openOrder(orderNumber);
+          };
+        } catch (e) {
+          console.error("Failed to create browser notification:", e);
+        }
+      }
+
+      // Sonner rich toast
+      toast(
+        <OrderToastContent
+          orderNumber={orderNumber}
+          storeName={STORE_NAMES[order.store_id]}
+          onView={() => {
+            toast.dismiss(toastId);
+            openOrder(orderNumber);
+          }}
+        />,
+        {
+          id: toastId,
+          duration: 10000,
+          position: "top-right",
+          unstyled: false,
+          style: {
+            padding: "14px 16px",
+            borderRadius: "14px",
+            border: "1px solid rgba(23,43,77,0.15)",
+            background: "#fff",
+            boxShadow: "0 8px 30px rgba(23,43,77,0.12), 0 2px 8px rgba(0,0,0,0.06)",
+            minWidth: "320px",
+            maxWidth: "360px",
+          },
+        }
+      );
+    };
 
     const checkForNewOrders = async () => {
       if (isFetchingRef.current) return;
@@ -185,128 +293,66 @@ const OrderNotificationPoller = () => {
         const response = await request({
           url: OrderAPI,
           method: "get",
+          // Without a timeout one hung request would stop the alarm for good
+          timeout: 15000,
           params: {
-            paginate: 10,
+            paginate: 30, // enough to include orders that were paid late
             page: 1,
             sort: "desc",
             field: "created_at",
+            store_id: null, // null = don't add the switched store: ring for every store
             _t: Date.now(), // Prevent browser/proxy 304 or disk cache
           },
           headers: {
             "Cache-Control": "no-cache, no-store, must-revalidate",
             Pragma: "no-cache",
             Expires: "0",
+            "X-Store-Id": false, // false = leave the header out, see store_id above
           },
         });
 
         const responseData = response?.data;
-        let orders = [];
-        if (responseData) {
-          if (Array.isArray(responseData)) {
-            orders = responseData;
-          } else if (responseData.data && Array.isArray(responseData.data)) {
-            orders = responseData.data;
-          } else if (responseData.data?.data && Array.isArray(responseData.data.data)) {
-            orders = responseData.data.data;
-          }
+        let orders = null;
+        if (Array.isArray(responseData)) {
+          orders = responseData;
+        } else if (Array.isArray(responseData?.data)) {
+          orders = responseData.data;
+        } else if (Array.isArray(responseData?.data?.data)) {
+          orders = responseData.data.data;
         }
 
-        if (orders.length > 0) {
-          // Sort by database primary key ID descending
-          const sortedOrders = [...orders].sort((a, b) => (b.id || 0) - (a.id || 0));
-          const latestOrder = sortedOrders[0];
-          const latestId = latestOrder?.id;
-          const latestOrderNumber = latestOrder?.order_number || latestId;
-
-          if (latestId) {
-            const storedIdStr = localStorage.getItem("last_seen_order_id");
-
-            if (storedIdStr) {
-              const storedId = parseInt(storedIdStr, 10);
-              const currentId = parseInt(latestId, 10);
-
-              const isNewOrder = !isNaN(currentId) && !isNaN(storedId) ? currentId > storedId : false;
-
-              if (isNewOrder) {
-                // Detect current locale from pathname (e.g. /en/... -> "en")
-                const pathParts = window.location.pathname.split("/").filter(Boolean);
-                const lng = pathParts[0] || "en";
-
-                const toastId = `order-${latestOrderNumber}`;
-
-                // 1. Play siren alert
-                import("../../Utils/CustomFunctions/PlayNotificationSound").then((mod) => {
-                  mod.playNotificationSound();
-                });
-
-                // 2. Trigger standard browser desktop notification
-                if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
-                  try {
-                    const notification = new Notification("New Order Received!", {
-                      body: `Order #${latestOrderNumber} has been placed.`,
-                      icon: "/assets/images/logo/logo.png",
-                    });
-                    notification.onclick = () => {
-                      window.focus();
-                      window.location.href = `/${lng}/order`;
-                    };
-                  } catch (e) {
-                    console.error("Failed to create browser notification:", e);
-                  }
-                }
-
-                // 3. Trigger Sonner rich toast
-                toast(
-                  <OrderToastContent
-                    orderNumber={latestOrderNumber}
-                    onView={() => {
-                      toast.dismiss(toastId);
-                      window.location.href = `/${lng}/order`;
-                    }}
-                  />,
-                  {
-                    id: toastId,
-                    duration: 10000,
-                    position: "top-right",
-                    unstyled: false,
-                    style: {
-                      padding: "14px 16px",
-                      borderRadius: "14px",
-                      border: "1px solid rgba(23,43,77,0.15)",
-                      background: "#fff",
-                      boxShadow: "0 8px 30px rgba(23,43,77,0.12), 0 2px 8px rgba(0,0,0,0.06)",
-                      minWidth: "320px",
-                      maxWidth: "360px",
-                    },
-                  }
-                );
-
-                // 4. Invalidate React Query caches so all open views (Order table, Notifications, Badges) update automatically without refresh
-                try {
-                  queryClient.invalidateQueries([OrderAPI]);
-                  queryClient.invalidateQueries([NotificationsAPI]);
-                  queryClient.invalidateQueries(["NotificationsAPI"]);
-                  queryClient.invalidateQueries([BadgeApi]);
-                } catch (qErr) {
-                  console.warn("Could not invalidate queries:", qErr);
-                }
-
-                // 5. Dispatch window custom event for page-level reactivity
-                if (typeof window !== "undefined") {
-                  window.dispatchEvent(new CustomEvent("new-order-received", { detail: latestOrder }));
-                }
-
-                // 6. Update local storage pointer and clear old legacy key
-                localStorage.setItem("last_seen_order_id", currentId.toString());
-                localStorage.removeItem("latest_order_number");
-              }
-            } else {
-              // Initial load — record latest ID silently without triggering siren
-              localStorage.setItem("last_seen_order_id", latestId.toString());
-              localStorage.removeItem("latest_order_number");
-            }
-          }
+        // request() returns errors instead of throwing them
+        if (!orders) {
+          showAlarmOff(response);
+          return;
         }
+        failuresRef.current = 0;
+        toast.dismiss(OFFLINE_TOAST);
+        checkSound();
+
+        const firstRun = seenIdsRef.current === null;
+        const { fresh, seenIds } = pickNewOrders(seenIdsRef.current, orders);
+        seenIdsRef.current = seenIds;
+        if (firstRun) saveSeenOrderIds(seenIds);
+        if (fresh.length === 0) return;
+        saveSeenOrderIds(seenIds);
+
+        // 1. One siren, then a notification for every new order
+        playNotificationSound();
+        fresh.slice(-5).forEach(alertOrder);
+
+        // 2. Invalidate React Query caches so all open views (Order table, Notifications, Badges) update automatically without refresh
+        try {
+          queryClient.invalidateQueries([OrderAPI]);
+          queryClient.invalidateQueries([NotificationsAPI]);
+          queryClient.invalidateQueries(["NotificationsAPI"]);
+          queryClient.invalidateQueries([BadgeApi]);
+        } catch (qErr) {
+          console.warn("Could not invalidate queries:", qErr);
+        }
+
+        // 3. Dispatch window custom event for page-level reactivity
+        window.dispatchEvent(new CustomEvent("new-order-received", { detail: fresh[fresh.length - 1] }));
       } catch (err) {
         console.error("Error checking for new orders:", err);
       } finally {
@@ -320,7 +366,18 @@ const OrderNotificationPoller = () => {
     // Poll every 5 seconds
     const interval = setInterval(checkForNewOrders, 5000);
 
-    return () => clearInterval(interval);
+    // Browsers slow timers in background tabs, so check at once when it's opened again
+    const onVisible = () => {
+      if (document.visibilityState === "visible") checkForNewOrders();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisible);
+      toast.dismiss(LOCKED_TOAST);
+      toast.dismiss(OFFLINE_TOAST);
+    };
   }, [cookies.uat, queryClient]);
 
   return null;

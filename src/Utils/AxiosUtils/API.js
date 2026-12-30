@@ -95,6 +95,9 @@ export const attachment = "/attachment";
 export const createAttachment = "/attachment";
 export const attachmentDelete = "/attachment/deleteAll";
 export const syncCloudinaryAttachment = "/attachment/sync-cloudinary";
+export const compressAttachment = "/attachment/compress";
+export const compressCandidates = "/attachment/compress/candidates";
+export const restoreAttachment = "/attachment/compress/restore";
 
 // Commissions
 export const commissions = '/commissionHistory';

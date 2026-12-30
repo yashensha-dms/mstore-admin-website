@@ -1,4 +1,5 @@
 import axios from "axios";
+import { toast } from "react-toastify";
 import getCookie from "../CustomFunctions/GetCookie";
 
 const client = axios.create({
@@ -9,6 +10,17 @@ const client = axios.create({
 });
 
 const request = async ({ ...options }, router) => {
+  // Demo read-only guard: allow GET and auth endpoints, block all DB-mutating requests
+  const method = (options?.method || "get").toLowerCase();
+  const reqUrl = String(options?.url || "").toLowerCase();
+  const allowedAuthEndpoints = ["login", "backend/login", "logout", "forgot-password", "verify-token", "update-password"];
+  if (method !== "get" && !allowedAuthEndpoints.some((ep) => reqUrl.includes(ep))) {
+    if (typeof window !== "undefined") {
+      toast.info("Demo mode: changes are not saved.");
+    }
+    return { status: 200, data: { success: true, message: "Demo mode: changes are not saved." } };
+  }
+
   client.defaults.headers.common.Authorization = `Bearer ${getCookie("uat")}`;
   // Attach active store so the backend (shopping backend folder) can scope
   // dashboard / orders / products to the switched store.

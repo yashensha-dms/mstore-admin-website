@@ -1,5 +1,5 @@
 import React from "react";
-import { Search, X, SlidersHorizontal, Cloud, Plus, RefreshCw, HardDrive } from "lucide-react";
+import { Search, X, SlidersHorizontal, Cloud, Plus, RefreshCw, HardDrive, Minimize2 } from "lucide-react";
 
 const MediaHeader = ({
   search,
@@ -14,6 +14,7 @@ const MediaHeader = ({
   onOpenUpload,
   totalItems = 0,
   canCreate = true,
+  onCompressAll,
 }) => {
   return (
     <div className="space-y-4 mb-6">
@@ -42,6 +43,18 @@ const MediaHeader = ({
               <span>
                 Sync Cloudinary {cloudinaryCount > 0 ? `(${cloudinaryCount})` : "All"}
               </span>
+            </button>
+          )}
+
+          {canCreate && onCompressAll && (
+            <button
+              type="button"
+              onClick={onCompressAll}
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 shadow-sm transition-all cursor-pointer"
+              title="Compress every image that hasn't been compressed yet"
+            >
+              <Minimize2 className="w-3.5 h-3.5" />
+              <span>Compress all</span>
             </button>
           )}
 
